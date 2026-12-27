@@ -64,6 +64,11 @@ impl Reader {
         Reader { arabic: Arabic::load(), cache: HashMap::new(), shape: None, top: 0, offset: 0, seen: Vec::new() }
     }
 
+    /// The shaper of Arabic text, which the pages of the mushaf use for their headings.
+    pub fn arabic(&mut self) -> &mut Arabic {
+        &mut self.arabic
+    }
+
     pub fn go(&mut self, verse: usize) {
         self.top = verse;
         self.offset = 0;

@@ -10,10 +10,13 @@ const ARABIC: &str = include_str!("../data/quran-uthmani.txt");
 /// The files of QuranEnc.com as downloaded, with their version and notice.
 const INDONESIAN: &str = include_str!("../data/indonesian_affairs.csv");
 const ENGLISH: &str = include_str!("../data/english_saheeh.csv");
+/// The first verse of each of the 604 pages of the Madinah mushaf (Tanzil metadata).
+const PAGES: &str = include_str!("../data/pages.txt");
 const SURAHS: &str = include_str!("../data/surah.txt");
 
 pub const VERSES: usize = 6236;
 pub const SURAH_COUNT: usize = 114;
+pub const PAGE_COUNT: usize = 604;
 
 /// Surah and verse at which each of the 30 juz begins (Madinah mushaf).
 const JUZ: [(u16, u16); 30] = [
@@ -178,6 +181,23 @@ impl Data {
         (1..=30).rev().find(|&j| self.juz_start(j) <= verse).unwrap_or(1)
     }
 
+    /// The first verse of page 1..=604.
+    pub fn page_start(&self, page: usize) -> usize {
+        let line = PAGES.lines().nth(page - 1).unwrap_or("1 1");
+        let mut n = line.split(' ').filter_map(|n| n.parse().ok());
+        let (s, a) = (n.next().unwrap_or(1), n.next().unwrap_or(1));
+        self.verse(s, a).unwrap_or(0)
+    }
+
+    pub fn page_of(&self, verse: usize) -> usize {
+        let (mut low, mut high) = (1, PAGE_COUNT);
+        while low < high {
+            let middle = (low + high).div_ceil(2);
+            if self.page_start(middle) <= verse { low = middle } else { high = middle - 1 }
+        }
+        low
+    }
+
     /// Surahs whose name, meaning or number matches.
     pub fn find_surahs(&self, query: &str) -> Vec<usize> {
         let q = plain(query);
@@ -276,6 +296,14 @@ mod tests {
             }
         }
         assert_eq!(d.arabic(d.verse(2, 1).unwrap()).chars().next(), Some('ا'));
+    }
+
+    #[test]
+    fn pages_of_the_mushaf() {
+        let d = data();
+        assert_eq!(PAGES.lines().count(), PAGE_COUNT);
+        assert_eq!((d.page_of(0), d.page_of(d.verse(2, 1).unwrap()), d.page_of(VERSES - 1)), (1, 2, 604));
+        assert_eq!(d.page_of(d.verse(2, 255).unwrap()), 42);
     }
 
     #[test]

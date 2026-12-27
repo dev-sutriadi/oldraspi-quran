@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main, claude/project-thread-rje5l5]
+    branches: [main, mushaf-quran-com]
   pull_request:
   workflow_dispatch:
 

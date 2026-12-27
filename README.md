@@ -8,6 +8,12 @@ Pembaca Al-Qur'an ringan untuk Raspberry Pi 1 (X11, tanpa internet).
 - Penanda ayat dan posisi baca terakhir
 - Salin ayat, ukuran huruf Arab, mode malam, layar penuh
 
+- Mode halaman mushaf Madinah (font QCF V1) dan murattal per ayat, diunduh saat diminta
+
+Mode mushaf dan audio perlu internet saat pertama dipakai, serta `curl` dan `mpg123`. Isinya dari
+Quran Foundation dan tidak disertakan dalam program atau paket. Server perantaranya ada di
+`worker/`; alamatnya bisa diganti lewat `~/.config/rquran/server` atau `RQURAN_SERVER`.
+
 Perlu `font-dejavu` untuk teks antarmuka. Huruf Arab sudah ada di dalam program.
 
 ## Pintasan
@@ -15,7 +21,10 @@ Perlu `font-dejavu` untuk teks antarmuka. Huruf Arab sudah ada di dalam program.
 | Tombol | Fungsi |
 |---|---|
 | Ctrl+F atau `/` | cari atau lompat |
-| Ctrl+PgUp, Ctrl+PgDn | surah sebelumnya, berikutnya |
+| Ctrl+PgUp, Ctrl+PgDn | surah (atau halaman mushaf) sebelumnya, berikutnya |
+| U | halaman mushaf |
+| Kiri, Kanan | di mode mushaf: halaman berikutnya, sebelumnya |
+| P, S, R | putar dari ayat terpilih, berhenti, ganti qari |
 | Panah, PgUp, PgDn, Spasi, Home, End | gulir |
 | B | tandai ayat |
 | Ctrl+C | salin ayat |

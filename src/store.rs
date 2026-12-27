@@ -12,6 +12,8 @@ pub struct State {
     /// Size of the Arabic letters in pixels per em.
     pub size: u32,
     pub night: bool,
+    /// The number of the chosen reciter.
+    pub reciter: usize,
 }
 
 pub const SIZES: [u32; 6] = [20, 24, 28, 34, 40, 48];
@@ -20,7 +22,7 @@ impl Default for State {
     fn default() -> Self {
         let english = env::var("LANG").is_ok_and(|l| l.starts_with("en"));
         let language = if english { Language::English } else { Language::Indonesian };
-        State { last: 0, bookmarks: Vec::new(), language, size: 28, night: false }
+        State { last: 0, bookmarks: Vec::new(), language, size: 28, night: false, reciter: 7 }
     }
 }
 
@@ -42,6 +44,7 @@ impl State {
                 }
                 "size" => s.size = value.parse().ok().filter(|v| SIZES.contains(v)).unwrap_or(s.size),
                 "night" => s.night = value == "1",
+                "reciter" => s.reciter = value.parse().unwrap_or(s.reciter),
                 _ => {}
             }
         }
@@ -58,11 +61,12 @@ impl State {
             Language::None => "none",
         };
         format!(
-            "last={}\nbookmarks={}\nlanguage={language}\nsize={}\nnight={}\n",
+            "last={}\nbookmarks={}\nlanguage={language}\nsize={}\nnight={}\nreciter={}\n",
             self.last,
             bookmarks.join(","),
             self.size,
-            u8::from(self.night)
+            u8::from(self.night),
+            self.reciter
         )
     }
 

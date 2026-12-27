@@ -1,10 +1,17 @@
 mod arabic;
 mod data;
+mod mushaf;
+mod online;
+mod player;
 mod store;
 mod view;
 mod x;
 
-use data::{data, Language, SURAH_COUNT, VERSES};
+use data::{data, Language, PAGE_COUNT, SURAH_COUNT, VERSES};
+use mushaf::Page;
+use online::{Online, Reciter};
+use player::{Player, Report};
+use std::sync::mpsc::{channel, Receiver};
 use ruztpi_dialog::MessageBox;
 use ruztpi_field::{clipboard, Edit, TextField};
 use ruztpi_icons::*;
@@ -23,14 +30,14 @@ use x11rb::{
 enum Cmd {
     PreviousSurah, NextSurah, Find, Bookmark, Copy, Exit,
     Toolbar, StatusBar, Indonesian, English, NoTranslation, Bigger, Smaller, Night, FullScreen,
-    About,
+    About, Mushaf, Play, Stop, NextReciter, DeleteAudio,
 }
 
 type Chrome = ruztpi_ui::Chrome<Cmd>;
 type Hit = ruztpi_ui::Hit<Cmd>;
 type Item = ruztpi_ui::Item<Cmd>;
 
-const MENUS: [(&str, &str, &[Item]); 3] = [
+const MENUS: [(&str, &str, &[Item]); 4] = [
     ("&Baca", "&Read", &[
         Some((Cmd::PreviousSurah, "Surah se&belumnya", "&Previous surah", "Ctrl+PgUp")),
         Some((Cmd::NextSurah, "Surah beri&kutnya", "&Next surah", "Ctrl+PgDn")),
@@ -42,6 +49,8 @@ const MENUS: [(&str, &str, &[Item]); 3] = [
         Some((Cmd::Exit, "Ke&luar", "E&xit", "Q")),
     ]),
     ("&Tampilan", "&View", &[
+        Some((Cmd::Mushaf, "Halaman m&ushaf", "M&ushaf pages", "U")),
+        None,
         Some((Cmd::Toolbar, "Bilah &alat", "&Toolbar", "")),
         Some((Cmd::StatusBar, "Bilah &status", "&Status bar", "")),
         None,
@@ -53,6 +62,13 @@ const MENUS: [(&str, &str, &[Item]); 3] = [
         Some((Cmd::Smaller, "Huruf Arab per&kecil", "S&maller Arabic", "-")),
         Some((Cmd::Night, "&Mode malam", "Ni&ght mode", "M")),
         Some((Cmd::FullScreen, "La&yar penuh", "&Full screen", "F11")),
+    ]),
+    ("&Audio", "&Audio", &[
+        Some((Cmd::Play, "&Putar dari ayat ini", "&Play from this verse", "P")),
+        Some((Cmd::Stop, "&Berhenti", "&Stop", "S")),
+        Some((Cmd::NextReciter, "&Ganti qari", "&Change reciter", "R")),
+        None,
+        Some((Cmd::DeleteAudio, "&Hapus audio unduhan", "&Delete downloaded audio", "")),
     ]),
     ("Ban&tuan", "&Help", &[Some((Cmd::About, "&Tentang", "&About", ""))]),
 ];
@@ -122,13 +138,17 @@ struct Checks {
     fullscreen: bool,
     size: u32,
     surah: usize,
+    mushaf: Option<usize>,
+    playing: bool,
 }
 
 impl ruztpi_ui::State<Cmd> for Checks {
     fn enabled(&self, cmd: Cmd) -> bool {
         match cmd {
-            Cmd::PreviousSurah => self.surah > 0,
-            Cmd::NextSurah => self.surah + 1 < SURAH_COUNT,
+            // On the pages of the mushaf these two turn the page.
+            Cmd::PreviousSurah => self.mushaf.map_or(self.surah > 0, |p| p > 1),
+            Cmd::NextSurah => self.mushaf.map_or(self.surah + 1 < SURAH_COUNT, |p| p < PAGE_COUNT),
+            Cmd::Stop => self.playing,
             Cmd::Smaller => self.size > SIZES[0],
             Cmd::Bigger => self.size < SIZES[SIZES.len() - 1],
             _ => true,
@@ -142,6 +162,7 @@ impl ruztpi_ui::State<Cmd> for Checks {
             Cmd::English => self.language == Language::English,
             Cmd::NoTranslation => self.language == Language::None,
             Cmd::Night => self.night,
+            Cmd::Mushaf => self.mushaf.is_some(),
             Cmd::FullScreen => self.fullscreen,
             _ => false,
         }
@@ -194,6 +215,15 @@ struct App {
     title: String,
     saved: Instant,
     running: bool,
+    online: Online,
+    /// The page of the mushaf in view, when pages are shown instead of verses.
+    mushaf: Option<usize>,
+    page_shown: Option<Page>,
+    /// A page being fetched, and its number.
+    loading: Option<(usize, Receiver<Result<(online::PageLayout, Vec<u8>), String>>)>,
+    page_error: Option<String>,
+    reciters: Vec<Reciter>,
+    player: Option<Player>,
 }
 
 /// The icon of the window: width, height and ARGB pixels, at 16 and 32 pixels.
@@ -236,6 +266,13 @@ impl App {
             title: String::new(),
             saved: Instant::now(),
             running: true,
+            online: Online::new(),
+            mushaf: None,
+            page_shown: None,
+            loading: None,
+            page_error: None,
+            reciters: Vec::new(),
+            player: None,
         };
         app.go(start);
         Ok(app)
@@ -250,12 +287,119 @@ impl App {
             fullscreen: self.fullscreen,
             size: self.state.size,
             surah: self.surah(),
+            mushaf: self.mushaf,
+            playing: self.player.is_some(),
         }
     }
 
     /// The surah on the page.
     fn surah(&self) -> usize {
-        data().place(self.reader.top).0
+        data().place(if self.mushaf.is_some() { self.selected } else { self.reader.top }).0
+    }
+
+    fn open_page(&mut self, page: usize) {
+        let page = page.clamp(1, PAGE_COUNT);
+        self.mushaf = Some(page);
+        self.page_error = None;
+        if self.page_shown.as_ref().is_some_and(|p| p.number == page) {
+            self.loading = None;
+            return;
+        }
+        self.page_shown = None;
+        let (send, receive) = channel();
+        let online = self.online.clone();
+        std::thread::spawn(move || drop(send.send(online.page(page))));
+        self.loading = Some((page, receive));
+    }
+
+    /// Turns to another page and selects its first verse.
+    fn turn(&mut self, by: isize) {
+        if let Some(page) = self.mushaf {
+            let page = page.saturating_add_signed(by).clamp(1, PAGE_COUNT);
+            let verse = data().page_start(page);
+            self.selected = verse;
+            self.reader.go(verse);
+            self.open_page(page);
+        }
+    }
+
+    fn play(&mut self) {
+        self.stop();
+        if self.reciters.is_empty() {
+            match self.online.reciters() {
+                Ok(list) => self.reciters = list,
+                Err(e) => {
+                    self.notice = Some(e);
+                    return;
+                }
+            }
+        }
+        let Some(reciter) = self.reciter() else { return };
+        let (s, ayah) = data().place(self.selected);
+        let id = reciter.id;
+        self.player = Some(Player::start(self.online.clone(), id, s + 1, ayah..=data().surahs[s].len));
+    }
+
+    fn reciter(&self) -> Option<&Reciter> {
+        self.reciters.iter().find(|r| r.id == self.state.reciter).or(self.reciters.first())
+    }
+
+    fn stop(&mut self) {
+        if let Some(player) = self.player.take() {
+            player.stop();
+        }
+    }
+
+    /// Takes what the other threads have finished. True while more may come.
+    fn collect(&mut self) -> bool {
+        if let Some((page, receive)) = &self.loading {
+            if let Ok(result) = receive.try_recv() {
+                let page = *page;
+                self.loading = None;
+                match result.and_then(|(layout, font)| Page::new(page, layout, font)) {
+                    Ok(p) => self.page_shown = Some(p),
+                    Err(e) => self.page_error = Some(e),
+                }
+            }
+        }
+        while let Some(report) = self.player.as_ref().and_then(Player::report) {
+            let surah = data().place(self.selected).0;
+            let name = self.reciter().map(|r| r.name.clone()).unwrap_or_default();
+            match report {
+                Report::Loading(ayah) => {
+                    self.notice = Some(format!("{} {}:{ayah}...", tr("Mengunduh audio", "Downloading"), surah + 1));
+                }
+                Report::Playing(ayah) => {
+                    if let Some(verse) = data().verse(surah + 1, ayah) {
+                        self.follow(verse);
+                    }
+                    self.notice = Some(format!("{name} - Quran Foundation - {}:{ayah}", surah + 1));
+                }
+                Report::Finished => {
+                    self.player = None;
+                    self.notice = None;
+                }
+                Report::Failed(e) => {
+                    self.player = None;
+                    self.notice = Some(e);
+                }
+            }
+        }
+        self.loading.is_some() || self.player.is_some()
+    }
+
+    /// Brings the verse being recited into sight.
+    fn follow(&mut self, verse: usize) {
+        if let Some(page) = self.mushaf {
+            self.selected = verse;
+            if data().page_of(verse) != page {
+                self.open_page(data().page_of(verse));
+            }
+        } else if !self.reader.in_sight(verse, self.page()) {
+            self.go(verse);
+        } else {
+            self.selected = verse;
+        }
     }
 
     fn workspace(&self) -> Rect {
@@ -334,6 +478,9 @@ impl App {
         let verse = verse.min(VERSES - 1);
         self.selected = verse;
         self.reader.go(verse);
+        if self.mushaf.is_some() {
+            self.open_page(data().page_of(verse));
+        }
         // Keep the surah in sight in the list.
         if self.results.is_none() && self.tab == Tab::Surah && self.field.text().is_empty() {
             let s = data().place(verse).0;
@@ -410,8 +557,47 @@ impl App {
             return Ok(());
         }
         match cmd {
+            Cmd::PreviousSurah if self.mushaf.is_some() => self.turn(-1),
+            Cmd::NextSurah if self.mushaf.is_some() => self.turn(1),
             Cmd::PreviousSurah => self.go(data().surahs[self.surah() - 1].start),
             Cmd::NextSurah => self.go(data().surahs[self.surah() + 1].start),
+            Cmd::Mushaf => {
+                if self.mushaf.take().is_some() {
+                    self.loading = None;
+                    self.go(self.selected);
+                } else {
+                    self.open_page(data().page_of(self.selected));
+                }
+            }
+            Cmd::Play => self.play(),
+            Cmd::Stop => {
+                self.stop();
+                self.notice = None;
+            }
+            Cmd::NextReciter => {
+                if self.reciters.is_empty() {
+                    self.reciters = self.online.reciters().unwrap_or_default();
+                }
+                let playing = self.player.is_some();
+                self.stop();
+                let at = self.reciters.iter().position(|r| r.id == self.state.reciter).unwrap_or(0);
+                match self.reciters.get((at + 1) % self.reciters.len().max(1)) {
+                    Some(r) => {
+                        (self.state.reciter, self.notice) = (r.id, Some(format!("Qari: {}", r.name)));
+                        if playing {
+                            self.play();
+                        }
+                    }
+                    None => self.notice = Some(tr("Daftar qari tidak bisa diambil", "No list of reciters").into()),
+                }
+            }
+            Cmd::DeleteAudio => {
+                self.stop();
+                self.notice = Some(match self.online.delete_downloads() {
+                    Ok(()) => tr("Audio unduhan dihapus", "Downloaded audio deleted").into(),
+                    Err(e) => e.to_string(),
+                });
+            }
             Cmd::Find => {
                 self.typing = true;
                 self.field.select_all();
@@ -451,6 +637,7 @@ impl App {
                     tr("Tentang", "About"),
                     &[
                         &version,
+                        tr("Halaman mushaf dan audio: Quran Foundation", "Mushaf pages and audio: Quran Foundation"),
                         tr("Teks: Tanzil Project (tanzil.net) 1.1, CC BY 3.0", "Text: Tanzil Project (tanzil.net) 1.1, CC BY 3.0"),
                         tr("Indonesia: Kementerian Agama RI, QuranEnc.com v1.0.1", "Indonesian: Ministry of Religious Affairs, QuranEnc.com v1.0.1"),
                         tr("Inggris: Saheeh International, QuranEnc.com v1.1.2", "English: Saheeh International, QuranEnc.com v1.1.2"),
@@ -496,6 +683,15 @@ impl App {
             }
         }
         let height = self.page().h;
+        if self.mushaf.is_some() {
+            // An Arabic book turns to the left.
+            match symbol {
+                0xff51 | 0xff56 | 0x20 => return Ok(self.turn(1)),
+                0xff53 | 0xff55 => return Ok(self.turn(-1)),
+                0xff52 | 0xff54 | 0xff50 | 0xff57 => return Ok(()),
+                _ => {}
+            }
+        }
         match symbol {
             0xff52 => self.scroll_page(-STEP),
             0xff54 => self.scroll_page(STEP),
@@ -518,6 +714,10 @@ impl App {
             0x63 if ctrl => return self.run(Cmd::Copy),
             0x62 => return self.run(Cmd::Bookmark),
             0x6d => return self.run(Cmd::Night),
+            0x75 => return self.run(Cmd::Mushaf),
+            0x70 => return self.run(Cmd::Play),
+            0x73 => return self.run(Cmd::Stop),
+            0x72 => return self.run(Cmd::NextReciter),
             0x71 => return self.run(Cmd::Exit),
             0x2b | 0x3d => return self.run(Cmd::Bigger),
             0x2d => return self.run(Cmd::Smaller),
@@ -566,6 +766,8 @@ impl App {
             let down = if e.detail == 5 { 1 } else { -1 };
             if px < self.side() {
                 self.scroll_list(3 * down);
+            } else if self.mushaf.is_some() {
+                self.turn(down);
             } else {
                 self.scroll_page(STEP * down as i32);
             }
@@ -602,7 +804,11 @@ impl App {
             }
         } else {
             let bar = self.page_bar();
-            if let Some(part) = bar.hit(px, py) {
+            if self.mushaf.is_some() {
+                if let Some(verse) = self.page_shown.as_ref().and_then(|p| p.at(px, py)) {
+                    self.selected = verse;
+                }
+            } else if let Some(part) = bar.hit(px, py) {
                 self.grab = Some(Grab::Page(part, bar.grab(px, py)));
                 let height = self.page().h;
                 match part {
@@ -761,12 +967,33 @@ impl App {
         self.list_bar().draw(&mut self.main.canvas, held(self.grab, true));
 
         self.main.canvas.sunken(pane);
-        self.reader.draw(&mut self.main.canvas, &mut self.fonts, page, &self.state, self.selected);
-        self.page_bar().draw(&mut self.main.canvas, held(self.grab, false));
+        if let Some(number) = self.mushaf {
+            let (paper, ink, mark) =
+                if self.state.night { (0x14181a, 0xe8e4d4, 0x2b3a30) } else { (0xfffdf4, 0x101010, 0xdfe6d0) };
+            let sheet = Rect::new(pane.x + 2, pane.y + 2, pane.w - 4, pane.h - 4);
+            self.main.canvas.fill(sheet, paper);
+            match &mut self.page_shown {
+                Some(p) => p.draw(&mut self.main.canvas, self.reader.arabic(), sheet, self.selected, ink, mark),
+                None => {
+                    let text = self.page_error.clone().unwrap_or_else(|| {
+                        format!("{} {number}...", tr("Mengunduh halaman", "Downloading page"))
+                    });
+                    for (i, line) in self.fonts.wrap(&text, sheet.w - 24).iter().enumerate() {
+                        self.fonts.text(&mut self.main.canvas, sheet.x + 12, sheet.y + 12 + 17 * i as i32, line, ink);
+                    }
+                }
+            }
+        } else {
+            self.reader.draw(&mut self.main.canvas, &mut self.fonts, page, &self.state, self.selected);
+            self.page_bar().draw(&mut self.main.canvas, held(self.grab, false));
+        }
 
         let message = self.notice.clone().unwrap_or_else(|| data().reference(self.selected));
         let juz = format!("Juz {}", data().juz_of(self.selected));
-        let verses = format!("{} {}", data().surahs[self.surah()].len, tr("ayat", "verses"));
+        let verses = match self.mushaf {
+            Some(page) => format!("{} {page}", tr("Hal.", "Page")),
+            None => format!("{} {}", data().surahs[self.surah()].len, tr("ayat", "verses")),
+        };
         self.chrome.draw(&mut self.main.canvas, &mut self.fonts, &checks, &[&message, &juz, &verses]);
 
         if let Some((surface, box_)) = &mut self.about {
@@ -809,7 +1036,7 @@ impl App {
     }
 
     fn save(&mut self) {
-        self.state.last = self.reader.top;
+        self.state.last = if self.mushaf.is_some() { self.selected } else { self.reader.top };
         self.state.save();
         self.saved = Instant::now();
     }
@@ -821,14 +1048,21 @@ impl App {
                 self.x.set_title(self.main.win, &title)?;
                 self.title = title;
             }
+            let busy = self.collect();
             self.draw();
             self.x.present(&mut self.main)?;
             if let Some((surface, _)) = &mut self.about {
                 self.x.present(surface)?;
             }
             self.x.conn.flush()?;
-            // Sleeps in the kernel until something happens: no CPU use while idle.
-            let mut event = Some(self.x.conn.wait_for_event()?);
+            // Sleeps in the kernel until something happens: no CPU use while idle. While
+            // something is downloaded or recited, it looks again every little while.
+            let mut event = if busy {
+                std::thread::sleep(Duration::from_millis(50));
+                self.x.conn.poll_for_event()?
+            } else {
+                Some(self.x.conn.wait_for_event()?)
+            };
             while let Some(e) = event {
                 self.event(e)?;
                 event = self.x.conn.poll_for_event()?;
@@ -838,6 +1072,7 @@ impl App {
                 self.save();
             }
         }
+        self.stop();
         self.save();
         Ok(())
     }

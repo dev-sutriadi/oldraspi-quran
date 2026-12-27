@@ -37,7 +37,7 @@ pub struct Arabic {
 }
 
 /// `ink` over `paper` with the coverage `a`.
-fn blend(paper: u32, ink: u32, a: u8) -> u32 {
+pub fn blend(paper: u32, ink: u32, a: u8) -> u32 {
     let a = u32::from(a);
     let mix = |shift: u32| (((paper >> shift & 255) * (255 - a) + (ink >> shift & 255) * a) / 255) << shift;
     mix(16) | mix(8) | mix(0)
