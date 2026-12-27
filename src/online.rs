@@ -13,7 +13,7 @@ use std::{
 };
 
 /// The server in between, which holds the key to the Quran Foundation API.
-const SERVER: &str = "";
+const SERVER: &str = "https://rquran-proxy.black-surf-94e6.workers.dev";
 const FONTS: &str = "https://verses.quran.foundation/fonts/quran/hafs/v1/ttf";
 const WEEK: Duration = Duration::from_secs(7 * 24 * 3600);
 
