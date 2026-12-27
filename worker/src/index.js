@@ -51,7 +51,7 @@ async function all(env, path, key) {
 }
 
 /** Lines of a page: the glyphs of each word, and where verses start. */
-export function layout(page, verses) {
+function layout(page, verses) {
   const lines = new Map();
   const starts = [];
   for (const verse of verses) {
@@ -69,7 +69,7 @@ export function layout(page, verses) {
 
 const number = (text, max) => (/^[1-9]\d{0,3}$/.test(text) && Number(text) <= max ? Number(text) : null);
 
-export async function route(path, env) {
+async function route(path, env) {
   const [version, what, a, b, rest] = path.split("/").slice(1);
   if (version !== "v1" || rest !== undefined) return null;
   if (what === "page" && number(a, 604) && b === undefined) {

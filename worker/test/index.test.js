@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import worker, { layout } from "../src/index.js";
+import worker from "../src/index.js";
 
 const env = { QF_CLIENT_ID: "id", QF_CLIENT_SECRET: "secret" };
 const call = (path, method = "GET") => worker.fetch(new Request("https://proxy.test" + path, { method }), env);
 
-test("words are grouped by line in reading order", () => {
+test("words are grouped by line in reading order", async () => {
   const word = (code_v1, line_number) => ({ code_v1, line_number });
-  const page = layout(2, [
+  const verses = [
     { verse_key: "2:1", words: [word("a", 3), word("b", 3)] },
     { verse_key: "2:2", words: [word("c", 3), word("d", 4)] },
-  ]);
+  ];
+  globalThis.fetch = async (url) =>
+    Response.json(String(url).includes("oauth2") ? { access_token: "t", expires_in: 3600 } : { verses });
+  const page = await (await call("/v1/page/2")).json();
   assert.deepEqual(page.lines.map((l) => [l.line, l.words.map((w) => w[0]).join("")]), [[3, "abc"], [4, "d"]]);
   assert.deepEqual(page.starts, [{ surah: 2, ayah: 1, line: 3 }, { surah: 2, ayah: 2, line: 3 }]);
 });
