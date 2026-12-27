@@ -427,7 +427,7 @@ impl App {
                 let d = data();
                 let mut text = d.arabic(self.selected).to_string();
                 if let Some(t) = d.translation(self.selected, self.state.language) {
-                    text = format!("{text}\n{t}");
+                    text = format!("{text}\n{}", t.text);
                 }
                 clipboard::copy(&format!("{text}\n(QS. {})", d.reference(self.selected)));
                 self.notice = Some(format!("{}: {}", tr("Disalin", "Copied"), d.reference(self.selected)));
@@ -451,9 +451,9 @@ impl App {
                     tr("Tentang", "About"),
                     &[
                         &version,
-                        tr("Teks: Tanzil Project (tanzil.net), CC BY 3.0", "Text: Tanzil Project (tanzil.net), CC BY 3.0"),
-                        tr("Terjemahan Indonesia: Kementerian Agama RI", "Indonesian: Ministry of Religious Affairs"),
-                        tr("Terjemahan Inggris: Saheeh International", "English: Saheeh International"),
+                        tr("Teks: Tanzil Project (tanzil.net) 1.1, CC BY 3.0", "Text: Tanzil Project (tanzil.net) 1.1, CC BY 3.0"),
+                        tr("Indonesia: Kementerian Agama RI, QuranEnc.com v1.0.1", "Indonesian: Ministry of Religious Affairs, QuranEnc.com v1.0.1"),
+                        tr("Inggris: Saheeh International, QuranEnc.com v1.1.2", "English: Saheeh International, QuranEnc.com v1.1.2"),
                         tr("Huruf: Amiri Quran (SIL OFL)", "Font: Amiri Quran (SIL OFL)"),
                     ],
                     &window_icon(),

@@ -5,9 +5,11 @@
 
 use std::sync::OnceLock;
 
-const ARABIC: &str = include_str!("../data/arab.txt");
-const INDONESIAN: &str = include_str!("../data/id.txt");
-const ENGLISH: &str = include_str!("../data/en.txt");
+/// Tanzil Uthmani 1.1, the file as downloaded: `surah|verse|text` lines and a notice.
+const ARABIC: &str = include_str!("../data/quran-uthmani.txt");
+/// The files of QuranEnc.com as downloaded, with their version and notice.
+const INDONESIAN: &str = include_str!("../data/indonesian_affairs.csv");
+const ENGLISH: &str = include_str!("../data/english_saheeh.csv");
 const SURAHS: &str = include_str!("../data/surah.txt");
 
 pub const VERSES: usize = 6236;
@@ -33,12 +35,52 @@ pub struct Surah {
 pub struct Data {
     pub surahs: Vec<Surah>,
     arabic: Vec<&'static str>,
-    indonesian: Vec<&'static str>,
-    english: Vec<&'static str>,
+    indonesian: Vec<Translation>,
+    english: Vec<Translation>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Language { Indonesian, English, None }
+
+/// A verse in another language, with its footnotes (empty when it has none).
+pub struct Translation {
+    pub text: String,
+    pub notes: String,
+}
+
+/// The records of a CSV file: fields between commas, quoted when they hold commas, quotes
+/// (doubled) or line ends.
+fn csv(file: &str) -> Vec<Vec<String>> {
+    let (mut records, mut record, mut field) = (Vec::new(), Vec::new(), String::new());
+    let mut quoted = false;
+    let mut chars = file.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' if quoted && chars.peek() == Some(&'"') => {
+                chars.next();
+                field.push('"');
+            }
+            '"' => quoted = !quoted,
+            ',' if !quoted => record.push(std::mem::take(&mut field)),
+            '\n' if !quoted => {
+                record.push(std::mem::take(&mut field));
+                records.push(std::mem::take(&mut record));
+            }
+            '\r' if !quoted => {}
+            c => field.push(c),
+        }
+    }
+    records
+}
+
+/// The rows `id,sura,aya,translation,footnotes`, after the notice and the column names.
+fn translations(file: &str) -> Vec<Translation> {
+    csv(file)
+        .into_iter()
+        .filter(|r| r.len() >= 5 && r[0].parse::<usize>().is_ok())
+        .map(|mut r| Translation { notes: r.swap_remove(4), text: r.swap_remove(3) })
+        .collect()
+}
 
 pub fn data() -> &'static Data {
     static DATA: OnceLock<Data> = OnceLock::new();
@@ -58,9 +100,13 @@ pub fn data() -> &'static Data {
             .collect();
         Data {
             surahs,
-            arabic: ARABIC.lines().collect(),
-            indonesian: INDONESIAN.lines().collect(),
-            english: ENGLISH.lines().collect(),
+            arabic: ARABIC
+                .lines()
+                .filter(|l| l.starts_with(|c: char| c.is_ascii_digit()))
+                .filter_map(|l| l.splitn(3, '|').nth(2))
+                .collect(),
+            indonesian: translations(INDONESIAN),
+            english: translations(ENGLISH),
         }
     })
 }
@@ -71,14 +117,36 @@ fn plain(s: &str) -> String {
 }
 
 impl Data {
+    /// The verse as the mushaf numbers it. Tanzil puts the basmalah in front of the first
+    /// verse of a surah; the page shows it on a line of its own, see [`Self::basmalah`].
     pub fn arabic(&self, verse: usize) -> &'static str {
-        self.arabic[verse]
+        self.split(verse).1
     }
 
-    pub fn translation(&self, verse: usize, language: Language) -> Option<&'static str> {
+    /// The basmalah that opens the surah, when `verse` is its first verse. In Al-Fatihah it
+    /// is the first verse itself, and At-Taubah has none.
+    pub fn basmalah(&self, verse: usize) -> Option<&'static str> {
+        Some(self.split(verse).0).filter(|b| !b.is_empty())
+    }
+
+    /// The stored line in two parts, neither of them changed.
+    fn split(&self, verse: usize) -> (&'static str, &'static str) {
+        let line = self.arabic[verse];
+        let (surah, number) = self.place(verse);
+        if number != 1 || surah == 0 || surah == 8 {
+            return ("", line);
+        }
+        // Four words. Their spelling differs a little in two surahs, so they are counted.
+        match line.match_indices(' ').nth(3) {
+            Some((at, _)) => (&line[..at], &line[at + 1..]),
+            None => ("", line),
+        }
+    }
+
+    pub fn translation(&self, verse: usize, language: Language) -> Option<&Translation> {
         match language {
-            Language::Indonesian => Some(self.indonesian[verse]),
-            Language::English => Some(self.english[verse]),
+            Language::Indonesian => Some(&self.indonesian[verse]),
+            Language::English => Some(&self.english[verse]),
             Language::None => None,
         }
     }
@@ -150,7 +218,7 @@ impl Data {
         }
         let language = if language == Language::None { Language::Indonesian } else { language };
         (0..VERSES)
-            .filter(|&v| self.translation(v, language).is_some_and(|t| t.to_lowercase().contains(&q)))
+            .filter(|&v| self.translation(v, language).is_some_and(|t| t.text.to_lowercase().contains(&q)))
             .take(limit)
             .collect()
     }
@@ -174,9 +242,11 @@ mod tests {
         let d = data();
         assert_eq!(d.surahs.len(), SURAH_COUNT);
         assert!(d.surahs.iter().map(|s| s.len).eq(COUNTS));
-        for text in [&d.arabic, &d.indonesian, &d.english] {
+        assert_eq!(d.arabic.len(), VERSES);
+        assert!((0..VERSES).all(|v| !d.arabic(v).is_empty()));
+        for text in [&d.indonesian, &d.english] {
             assert_eq!(text.len(), VERSES);
-            assert!(text.iter().all(|t| !t.trim().is_empty()));
+            assert!(text.iter().all(|t| !t.text.trim().is_empty()));
         }
     }
 
@@ -191,6 +261,26 @@ mod tests {
         assert_eq!(d.parse_reference("2:287"), None);
         assert_eq!(d.parse_reference("115:1"), None);
         assert_eq!(d.find_surahs("fatihah"), [0]);
+    }
+
+    #[test]
+    fn the_basmalah_is_set_apart_without_changing_the_text() {
+        let d = data();
+        let whole = |v: usize| format!("{} {}", d.basmalah(v).unwrap(), d.arabic(v));
+        for s in 0..SURAH_COUNT {
+            let v = d.surahs[s].start;
+            assert_eq!(d.basmalah(v).is_some(), s != 0 && s != 8);
+            if d.basmalah(v).is_some() {
+                assert_eq!(whole(v), d.arabic[v]);
+                assert!(d.basmalah(v).unwrap().ends_with("ِيمِ"));
+            }
+        }
+        assert_eq!(d.arabic(d.verse(2, 1).unwrap()).chars().next(), Some('ا'));
+    }
+
+    #[test]
+    fn reads_quoted_fields() {
+        assert_eq!(csv("a,\"b \"\"c\"\",\nd\"\r\n"), [["a".to_string(), "b \"c\",\nd".into()]]);
     }
 
     #[test]

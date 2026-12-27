@@ -9,6 +9,7 @@ use std::collections::HashMap;
 const PAD: i32 = 12;
 const TEXT_H: i32 = 17;
 const NAME_H: i32 = 46;
+const NOTE_GAP: i32 = 6;
 /// Verses kept laid out before the cache is emptied.
 const MAX_BLOCKS: usize = 80;
 
@@ -17,16 +18,17 @@ struct Colors {
     selected: u32,
     ink: u32,
     soft: u32,
+    note: u32,
     rule: u32,
     name: u32,
     mark: u32,
 }
 
 const DAY: Colors = Colors {
-    paper: 0xfffdf4, selected: 0xeef3da, ink: 0x101010, soft: 0x3f4a3c, rule: 0xd8d5c4, name: 0xdfe6d0, mark: 0x296931,
+    paper: 0xfffdf4, selected: 0xeef3da, ink: 0x101010, soft: 0x3f4a3c, note: 0x6f7a68, rule: 0xd8d5c4, name: 0xdfe6d0, mark: 0x296931,
 };
 const NIGHT: Colors = Colors {
-    paper: 0x14181a, selected: 0x222c28, ink: 0xe8e4d4, soft: 0xa9b3a4, rule: 0x30383a, name: 0x233126, mark: 0x8fcf8a,
+    paper: 0x14181a, selected: 0x222c28, ink: 0xe8e4d4, soft: 0xa9b3a4, note: 0x7d877a, rule: 0x30383a, name: 0x233126, mark: 0x8fcf8a,
 };
 
 /// One verse laid out. The first verse of a surah carries the surah's heading.
@@ -34,6 +36,7 @@ struct Block {
     bismillah: Vec<Line>,
     lines: Vec<Line>,
     translation: Vec<String>,
+    notes: Vec<String>,
     heading: i32,
     height: i32,
 }
@@ -54,12 +57,6 @@ pub struct Reader {
     offset: i32,
     /// Verses drawn, with where their top and bottom are on the window.
     seen: Vec<(usize, i32, i32)>,
-}
-
-/// Whether a surah opens with the basmalah as a line of its own: in Al-Fatihah it is the
-/// first verse, and At-Taubah has none.
-fn has_bismillah(surah: usize) -> bool {
-    surah != 0 && surah != 8
 }
 
 impl Reader {
@@ -89,24 +86,23 @@ impl Reader {
         let arabic = &self.arabic;
         self.cache.entry(verse).or_insert_with(|| {
             let d = data();
-            let (surah, number) = d.place(verse);
+            let (_, number) = d.place(verse);
             let em = shape.size as f32;
             let width = (shape.width - 2 * PAD).max(40);
             let text = format!("{} {}", d.arabic(verse), verse_end(number));
             let lines = arabic.layout(&text, em, width as f32);
-            let translation = d
-                .translation(verse, shape.language)
-                .map(|t| fonts.wrap(&format!("{number}. {t}"), width))
-                .unwrap_or_default();
-            let bismillah = if number == 1 && has_bismillah(surah) {
-                arabic.layout(d.arabic(0), em, width as f32)
-            } else {
-                Vec::new()
+            let (translation, notes) = match d.translation(verse, shape.language) {
+                Some(t) => (
+                    fonts.wrap(&format!("{number}. {}", t.text), width),
+                    fonts.wrap(&t.notes, width - 14),
+                ),
+                None => (Vec::new(), Vec::new()),
             };
+            let bismillah = d.basmalah(verse).map(|b| arabic.layout(b, em, width as f32)).unwrap_or_default();
             let lh = Arabic::line_height(em);
             let heading = if number == 1 { NAME_H + bismillah.len() as i32 * lh } else { 0 };
-            let height = heading + lines.len() as i32 * lh + translation.len() as i32 * TEXT_H + 2 * PAD;
-            Block { bismillah, lines, translation, heading, height }
+            let height = heading + lines.len() as i32 * lh + translation.len() as i32 * TEXT_H + notes_height(&notes) + 2 * PAD;
+            Block { bismillah, lines, translation, notes, heading, height }
         })
     }
 
@@ -199,6 +195,11 @@ impl Reader {
                 text(c, fonts, page, page.x + PAD, ty, line, colors.soft);
                 ty += TEXT_H;
             }
+            ty += NOTE_GAP;
+            for line in &block.notes {
+                text(c, fonts, page, page.x + PAD + 14, ty, line, colors.note);
+                ty += TEXT_H;
+            }
             if state.bookmarks.binary_search(&verse).is_ok() {
                 fill(c, page, Rect::new(page.x + 3, body + 4, 4, h - block.heading - 8), colors.mark);
             }
@@ -227,6 +228,11 @@ impl Reader {
     pub fn in_sight_count(&self, page: Rect) -> usize {
         self.seen.iter().filter(|s| s.2 > page.y && s.1 < page.y + page.h).count().max(1)
     }
+}
+
+/// Footnotes are set apart from the translation by a small gap.
+fn notes_height(notes: &[String]) -> i32 {
+    if notes.is_empty() { 0 } else { NOTE_GAP + notes.len() as i32 * TEXT_H }
 }
 
 /// A rectangle, clipped to the page.

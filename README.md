@@ -3,7 +3,7 @@
 Pembaca Al-Qur'an ringan untuk Raspberry Pi 1 (X11, tanpa internet).
 
 - 114 surah, loncat ke juz atau ayat (`2:255`, `al baqarah 255`)
-- Terjemahan Indonesia atau Inggris, bisa disembunyikan
+- Terjemahan Indonesia atau Inggris dengan catatan kaki, bisa disembunyikan
 - Cari kata di terjemahan
 - Penanda ayat dan posisi baca terakhir
 - Salin ayat, ukuran huruf Arab, mode malam, layar penuh
@@ -24,14 +24,16 @@ Perlu `font-dejavu` untuk teks antarmuka. Huruf Arab sudah ada di dalam program.
 
 ## Sumber data
 
-| Isi | Sumber | Status |
+| Isi | Sumber | Ketentuan |
 |---|---|---|
-| Teks Arab | [Tanzil](https://tanzil.net) Uthmani 1.0.2, CC BY 3.0, lewat paket npm `open-quran-view` | **Belum dicocokkan** dengan unduhan resmi; belum memuat tanda waqaf |
-| Terjemahan Indonesia | Kementerian Agama RI, lewat paket npm `quran-json` (dari quranenc.com) | Ketentuan **belum dicek** |
-| Terjemahan Inggris | Saheeh International, lewat `quran-json` | Ketentuan **belum dicek** |
-| Huruf | [Amiri Quran](https://github.com/aliftype/amiri), SIL OFL | `assets/AmiriQuran-OFL.txt` |
+| Teks Arab | [Tanzil](https://tanzil.net) Uthmani 1.1 | CC BY 3.0, disalin apa adanya, dengan tautan ke tanzil.net |
+| Terjemahan Indonesia | Kementerian Agama RI, [QuranEnc.com](https://quranenc.com) v1.0.1 | boleh diterbitkan ulang tanpa perubahan, dengan sumber dan nomor versi |
+| Terjemahan Inggris | Saheeh International, QuranEnc.com v1.1.2 | sama |
+| Nama surah | paket npm `quran-json` 3.1.2 | CC BY 4.0 |
+| Huruf | [Amiri Quran](https://github.com/aliftype/amiri) | SIL OFL, `assets/AmiriQuran-OFL.txt` |
 
-Jangan dirilis sebelum baris bertanda **belum** selesai. `tools/make-data.py` membuat ulang `data/`.
+Berkas di `data/` persis seperti yang diunduh, termasuk catatan kaki dan pemberitahuannya.
+`tools/fetch-data.sh` mengunduhnya lagi.
 
 ## Membangun
 
