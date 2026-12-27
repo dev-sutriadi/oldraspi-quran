@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ruztpi Al-Qur'an
+GenericName=Al-Qur'an
+GenericName[en]=Quran
+Comment=Membaca Al-Qur'an dengan terjemahan
+Comment[en]=Read the Quran with translation
+Exec=rquran
+Icon=ruztpi-quran
+Terminal=false
+Categories=Education;

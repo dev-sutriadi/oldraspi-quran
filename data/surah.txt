@@ -1,0 +1,114 @@
+Al-Fatihah	الفاتحة	Pembukaan	The Opener	7
+Al-Baqarah	البقرة	Sapi Betina	The Cow	286
+Ali 'Imran	آل عمران	Keluarga Imran	Family of Imran	200
+An-Nisa	النساء	Wanita	The Women	176
+Al-Ma'idah	المائدة	Jamuan (Hidangan Makanan)	The Table Spread	120
+Al-An'am	الأنعام	Binatang Ternak	The Cattle	165
+Al-A'raf	الأعراف	Tempat-tempat Tinggi	The Heights	206
+Al-Anfal	الأنفال	Rampasan Perang	The Spoils of War	75
+At-Tawbah	التوبة	Pengampunan	The Repentance	129
+Yunus	يونس	Yunus	Jonah	109
+Hud	هود	Hud	Hud	123
+Yusuf	يوسف	Yusuf	Joseph	111
+Ar-Ra'd	الرعد	Guruh (Petir)	The Thunder	43
+Ibrahim	ابراهيم	Ibrahim	Abraham	52
+Al-Hijr	الحجر	Bukit	The Rocky Tract	99
+An-Nahl	النحل	Lebah Madu	The Bee	128
+Al-Isra	الإسراء	Perjalanan Malam	The Night Journey	111
+Al-Kahf	الكهف	Para Penghuni Gua	The Cave	110
+Maryam	مريم	Maryam	Mary	98
+Taha	طه	Tha-Ha	Ta-Ha	135
+Al-Anbya	الأنبياء	Para Nabi	The Prophets	112
+Al-Hajj	الحج	Haji	The Pilgrimage	78
+Al-Mu'minun	المؤمنون	Orang-orang Mukmin	The Believers	118
+An-Nur	النور	Cahaya	The Light	64
+Al-Furqan	الفرقان	Pembeda	The Criterion	77
+Ash-Shu'ara	الشعراء	Penyair	The Poets	227
+An-Naml	النمل	Semut	The Ant	93
+Al-Qasas	القصص	Kisah-kisah	The Stories	88
+Al-'Ankabut	العنكبوت	Laba-laba	The Spider	69
+Ar-Rum	الروم	Bangsa Romawi	The Romans	60
+Luqman	لقمان	Luqman	Luqman	34
+As-Sajdah	السجدة	Sujud	The Prostration	30
+Al-Ahzab	الأحزاب	Golongan yang Bersekutu	The Combined Forces	73
+Saba	سبإ	Saba\'	Sheba	54
+Fatir	فاطر	Pencipta	Originator	45
+Ya-Sin	يس	Yas Sin	Ya Sin	83
+As-Saffat	الصافات	Barisan-barisan	Those who set the Ranks	182
+Sad	ص	Shad	The Letter "Saad"	88
+Az-Zumar	الزمر	Para Rombongan	The Troops	75
+Ghafir	غافر	Sang Maha Pengampun	The Forgiver	85
+Fussilat	فصلت	Yang Dijelaskan	Explained in Detail	54
+Ash-Shuraa	الشورى	Musyawarah	The Consultation	53
+Az-Zukhruf	الزخرف	Perhiasan	The Ornaments of Gold	89
+Ad-Dukhan	الدخان	Kabut	The Smoke	59
+Al-Jathiyah	الجاثية	Yang Bertekuk Lutut	The Crouching	37
+Al-Ahqaf	الأحقاف	Bukit-bukir Pasir	The Wind-Curved Sandhills	35
+Muhammad	محمد	Muhammad	Muhammad	38
+Al-Fath	الفتح	Kemenangan	The Victory	29
+Al-Hujurat	الحجرات	Kamar-kamar	The Rooms	18
+Qaf	ق	Qaf	The Letter "Qaf"	45
+Adh-Dhariyat	الذاريات	Angin yang Menerbangkan	The Winnowing Winds	60
+At-Tur	الطور	Bukit	The Mount	49
+An-Najm	النجم	Bintang	The Star	62
+Al-Qamar	القمر	Bulan	The Moon	55
+Ar-Rahman	الرحمن	Yang Maha Pemurah	The Beneficent	78
+Al-Waqi'ah	الواقعة	Hari Kiamat	The Inevitable	96
+Al-Hadid	الحديد	Besi	The Iron	29
+Al-Mujadila	المجادلة	Wanita yang Menggugat	The Pleading Woman	22
+Al-Hashr	الحشر	Pengusiran	The Exile	24
+Al-Mumtahanah	الممتحنة	Wanita yang Diuji	She that is to be examined	13
+As-Saf	الصف	Barisan	The Ranks	14
+Al-Jumu'ah	الجمعة	Hari Jum\'at	The Congregation, Friday	11
+Al-Munafiqun	المنافقون	Kaum Munafik	The Hypocrites	11
+At-Taghabun	التغابن	Hari Dinampakkan Kesalahan	The Mutual Disillusion	18
+At-Talaq	الطلاق	Perceraian	The Divorce	12
+At-Tahrim	التحريم	Mengharamkan	The Prohibition	12
+Al-Mulk	الملك	Kerajaan	The Sovereignty	30
+Al-Qalam	القلم	Pena	The Pen	52
+Al-Haqqah	الحاقة	Kenyataan (Hari Kiamat)	The Reality	52
+Al-Ma'arij	المعارج	Tempat yang Naik	The Ascending Stairways	44
+Nuh	نوح	Nuh	Noah	28
+Al-Jinn	الجن	Jin	The Jinn	28
+Al-Muzzammil	المزمل	Orang yang Berselimut	The Enshrouded One	20
+Al-Muddaththir	المدثر	Orang yang Berkemul	The Cloaked One	56
+Al-Qiyamah	القيامة	Hari Berbangkit	The Resurrection	40
+Al-Insan	الانسان	Manusia	The Man	31
+Al-Mursalat	المرسلات	Malaikat-malaikan yang Diutus	The Emissaries	50
+An-Naba	النبإ	Berita Besar	The Tidings	40
+An-Nazi'at	النازعات	Malaikat yang Mencabut	Those who drag forth	46
+'Abasa	عبس	Ia Bermuka Masam	He Frowned	42
+At-Takwir	التكوير	Menggulung	The Overthrowing	29
+Al-Infitar	الإنفطار	Terbelah	The Cleaving	19
+Al-Mutaffifin	المطففين	Orang-orang Curang	The Defrauding	36
+Al-Inshiqaq	الإنشقاق	Terbelah	The Sundering	25
+Al-Buruj	البروج	Gugusan Bintang	The Mansions of the Stars	22
+At-Tariq	الطارق	Yang Datang di Malam Hari	The Nightcommer	17
+Al-A'la	الأعلى	Yang Paling Tinggi	The Most High	19
+Al-Ghashiyah	الغاشية	Hari Pembalasan	The Overwhelming	26
+Al-Fajr	الفجر	Fajar	The Dawn	30
+Al-Balad	البلد	Negeri	The City	20
+Ash-Shams	الشمس	Matahari	The Sun	15
+Al-Layl	الليل	Malam	The Night	21
+Ad-Duhaa	الضحى	Waktu Dhuha	The Morning Hours	11
+Ash-Sharh	الشرح	Melapangkan	The Relief	8
+At-Tin	التين	Buah Tin	The Fig	8
+Al-'Alaq	العلق	Segumpal Darah	The Clot	19
+Al-Qadr	القدر	Kemuliaan	The Power	5
+Al-Bayyinah	البينة	Pembuktian	The Clear Proof	8
+Az-Zalzalah	الزلزلة	Kegoncangan	The Earthquake	8
+Al-'Adiyat	العاديات	Berlari Kencang	The Courser	11
+Al-Qari'ah	القارعة	Hari Kiamat	The Calamity	11
+At-Takathur	التكاثر	Bermegah-megahan	The Rivalry in world increase	8
+Al-'Asr	العصر	Waktu Sore	The Declining Day	3
+Al-Humazah	الهمزة	Pengumpat	The Traducer	9
+Al-Fil	الفيل	Gajah	The Elephant	5
+Quraysh	قريش	Suku Quraisy	Quraysh	4
+Al-Ma'un	الماعون	Barang yang Berguna	The Small kindnesses	7
+Al-Kawthar	الكوثر	Nikmat Berlimpah	The Abundance	3
+Al-Kafirun	الكافرون	Orang-orang Kafir	The Disbelievers	6
+An-Nasr	النصر	Pertolongan	The Divine Support	3
+Al-Masad	المسد	Gejolak Api (Sabut)	The Palm Fiber	5
+Al-Ikhlas	الإخلاص	Ikhlash	The Sincerity	4
+Al-Falaq	الفلق	Waktu Shubuh	The Daybreak	5
+An-Nas	الناس	Umat Manusia	Mankind	6

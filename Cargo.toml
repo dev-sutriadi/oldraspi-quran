@@ -1,0 +1,24 @@
+[package]
+name = "rquran"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Al-Qur'an dengan terjemahan untuk Raspberry Pi 1 (X11)"
+license = "MIT"
+
+[dependencies]
+ab_glyph = "0.2"
+ruztpi-ui = { git = "https://github.com/dev-sutriadi/oldraspi-common", rev = "3d39ebc" }
+ruztpi-dialog = { git = "https://github.com/dev-sutriadi/oldraspi-common", rev = "3d39ebc" }
+ruztpi-bidi = { git = "https://github.com/dev-sutriadi/oldraspi-common", rev = "3d39ebc" }
+ruztpi-field = { git = "https://github.com/dev-sutriadi/oldraspi-common", rev = "3d39ebc" }
+ruztpi-icons = { git = "https://github.com/dev-sutriadi/oldraspi-common", rev = "3d39ebc" }
+rustybuzz = "0.20"
+x11rb = { version = "0.13", default-features = false, features = ["xkb"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
